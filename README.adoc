@@ -4,7 +4,8 @@
 :project-name:       apollo-client-maven-plugin
 :project-groupId:    com.github.aoudiamoncef
 :project-artifactId: apollo-client-maven-plugin-parent
-:project-version:    7.0.0
+:project-version:    8.0.0
+:apollo-version:     4.4.4
 
 image:https://github.com/{project-owner}/{project-name}/workflows/Build/badge.svg["Build Status",link="https://github.com/{project-owner}/{project-name}/actions"]
 image:https://img.shields.io/maven-central/v/{project-groupId}/{project-artifactId}.svg[Download,link="https://search.maven.org/#search|ga|1|g:{project-groupId} AND a:{project-artifactId}"]
@@ -19,9 +20,21 @@ Maven plugin that calls the https://github.com/apollographql/apollo-kotlin[Apoll
 
 * A complete project with https://github.com/{project-owner}/spring-boot-apollo-graphql[Spring Boot].
 
-=== Apollo 3 support
+=== Which version do I need?
 
-* ToDo
+The generated code calls the Apollo runtime, so keep both on the same major version.
+
+|===
+|Plugin |Apollo Kotlin |Group id of the runtime
+
+|8.x |4.4.x |`com.apollographql.apollo`
+|7.x |3.8.x |`com.apollographql.apollo3`
+|===
+
+=== Migrating from 7.x (Apollo 3)
+
+* Rename the packages `com.apollographql.apollo3` to `com.apollographql.apollo`, see the https://www.apollographql.com/docs/kotlin/migration/4.0[Apollo 4 migration guide].
+* Apollo 4 no longer reads `schemaPackageName`. Set `packageName` instead. If you only set `schemaPackageName`, the plugin derives the package from it.
 
 === Apollo 2 support
 
@@ -31,13 +44,13 @@ Maven plugin that calls the https://github.com/apollographql/apollo-kotlin[Apoll
 
 . Add the apollo runtime library to your project's dependencies:
 +
-[source,xml]
+[source,xml,subs="attributes+"]
 ----
 <dependencies>
    <dependency>
       <groupId>com.apollographql.apollo</groupId>
       <artifactId>apollo-runtime</artifactId>
-      <version>4.1.1</version>
+      <version>{apollo-version}</version>
    </dependency>
 </dependencies>
 ----
@@ -62,7 +75,7 @@ Maven plugin that calls the https://github.com/apollographql/apollo-kotlin[Apoll
                             <compilationUnit>
                                 <name>example</name>
                                 <compilerParams>
-                                    <schemaPackageName>com.example.graphql.client</schemaPackageName>
+                                    <packageName>com.example.graphql.client</packageName>
                                 </compilerParams>
                             </compilationUnit>
                         </example-api>
@@ -79,24 +92,24 @@ At build time, the plugin will query the server and install this file per the va
 . Create files for each query you'd like to generate classes for under `src/main/graphql/SERVICE_NAME`:
 .. Query file names must match the name of the query they contain
 .. Query files must end with `.graphql` OR `.gql` by default.
-.. Any subdirectories under `src/main/graphql/SERVICE_NAME` are treated as extra package names to append to `schemaPackageName` in the plugin config.
+.. All classes are generated in `packageName`. Subdirectories don't change the package.
 . Run `mvn generate-sources` to generate classes for your queries.
 
-. If you run into compilation issues such as `package com.apollographql.apollo3.api does not exist`, you may need to explicitly add the following runtime libraries to your pom.xml
+. If you run into compilation issues such as `package com.apollographql.apollo.api does not exist`, you may need to explicitly add the following runtime libraries to your pom.xml
 +
-[source,xml]
----
+[source,xml,subs="attributes+"]
+----
 <dependency>
       <groupId>com.apollographql.apollo</groupId>
       <artifactId>apollo-api-jvm</artifactId>
-      <version>3.8.2</version>
+      <version>{apollo-version}</version>
 </dependency>
  <dependency>
     <groupId>com.apollographql.apollo</groupId>
     <artifactId>apollo-runtime-jvm</artifactId>
-    <version>3.8.2</version>
+    <version>{apollo-version}</version>
 </dependency>
----
+----
 
 === Configuration Options
 
@@ -136,7 +149,6 @@ All plugin configuration properties and their defaults:
                     <scalarsMapping></scalarsMapping>
                     <operationIdGeneratorClass></operationIdGeneratorClass>
                     <operationManifestFormat>persistedQueryManifest</operationManifestFormat>
-                    <schemaPackageName>com.lahzouz.apollo.graphql.client</schemaPackageName>
                     <packageName>com.lahzouz.apollo.graphql.client</packageName>
                     <codegenModels>OPERATION</codegenModels>
                     <flattenModels>true</flattenModels>
@@ -144,7 +156,6 @@ All plugin configuration properties and their defaults:
                     <generateAsInternal>false</generateAsInternal>
                     <generateFilterNotNull>false</generateFilterNotNull>
                     <generateFragmentImplementations>false</generateFragmentImplementations>
-                    <generateKotlinModels>false</generateKotlinModels>
                     <generateOptionalOperationVariables>false</generateOptionalOperationVariables>
                     <generateQueryDocument>true</generateQueryDocument>
                     <generateSchema>false</generateSchema>
@@ -246,6 +257,29 @@ public class LocalDateGraphQLAdapter implements Adapter<LocalDate> {
     ...
 </configuration>
 ----
+
+==== Customizing the generated code
+
+Transforms edit the generated code before it is written, for example to add an annotation to some Java fields. Write a class with a public no-argument constructor, then add its artifact to the `dependencies` of the plugin:
+
+[source,xml]
+----
+<compilerParams>
+    <javaOutputTransformClass>com.example.AddMyAnnotation</javaOutputTransformClass>
+</compilerParams>
+----
+
+|===
+|Parameter |Type to implement
+
+|`javaOutputTransformClass` |`Transform<JavaOutput>`
+|`kotlinOutputTransformClass` |`Transform<KotlinOutput>`
+|`irOperationsTransformClass` |`Transform<IrOperations>`
+|`documentTransformClass` |`ExecutableDocumentTransform`
+|`layoutFactoryClass` |`LayoutFactory`
+|===
+
+See the https://github.com/{project-owner}/{project-name}/blob/main/apollo-client-maven-plugin/src/test/kotlin/GraphQLClientMojoTest.kt[example in the tests].
 
 === Using Apollo Client
 

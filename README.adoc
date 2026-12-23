@@ -4,8 +4,8 @@
 :project-name:       apollo-client-maven-plugin
 :project-groupId:    com.github.aoudiamoncef
 :project-artifactId: apollo-client-maven-plugin-parent
-:project-version:    8.0.0
-:apollo-version:     4.4.4
+:project-version:    9.0.0
+:apollo-version:     5.2.0
 
 image:https://github.com/{project-owner}/{project-name}/workflows/Build/badge.svg["Build Status",link="https://github.com/{project-owner}/{project-name}/actions"]
 image:https://img.shields.io/maven-central/v/{project-groupId}/{project-artifactId}.svg[Download,link="https://search.maven.org/#search|ga|1|g:{project-groupId} AND a:{project-artifactId}"]
@@ -27,9 +27,15 @@ The generated code calls the Apollo runtime, so keep both on the same major vers
 |===
 |Plugin |Apollo Kotlin |Group id of the runtime
 
+|9.x |5.2.x |`com.apollographql.apollo`
 |8.x |4.4.x |`com.apollographql.apollo`
 |7.x |3.8.x |`com.apollographql.apollo3`
 |===
+
+=== Migrating from 8.x (Apollo 4)
+
+* `operationIdGeneratorClass` must implement `OperationIdsGenerator`. Apollo 5 removed `OperationIdGenerator`.
+* Apollo compiler warnings now appear in the Maven log.
 
 === Migrating from 7.x (Apollo 3)
 

@@ -42,7 +42,7 @@
         <slf4j-simple.version>2.0.7</slf4j-simple.version>
         <undertow.version>2.2.38.Final</undertow.version>
 
-        <maven.version>3.8.1</maven.version>
+        <maven.version>3.9.11</maven.version>
         <version.annotations.plugin>3.10.2</version.annotations.plugin>
         <version.dokka.plugin>0.9.17</version.dokka.plugin>
         <version.formatter.plugin>2.11.0</version.formatter.plugin>
@@ -127,6 +127,13 @@
                 <groupId>org.apache.maven</groupId>
                 <artifactId>maven-core</artifactId>
                 <version>${maven.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <!-- maven-core brings a plexus-utils with a known vulnerability -->
+            <dependency>
+                <groupId>org.codehaus.plexus</groupId>
+                <artifactId>plexus-utils</artifactId>
+                <version>3.6.1</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>

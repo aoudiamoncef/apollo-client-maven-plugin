@@ -13,6 +13,7 @@ import com.github.aoudiamoncef.apollo.plugin.util.ConfigUtils
 import com.github.aoudiamoncef.apollo.plugin.util.SchemaDownloader
 import org.apache.maven.plugin.AbstractMojo
 import org.apache.maven.plugin.MojoExecutionException
+import org.apache.maven.plugin.logging.Log
 import org.apache.maven.plugins.annotations.LifecyclePhase
 import org.apache.maven.plugins.annotations.Mojo
 import org.apache.maven.plugins.annotations.Parameter
@@ -138,17 +139,14 @@ class GraphQLClientMojo : AbstractMojo() {
                     .takeIf { set -> set.isNotEmpty() }
                     ?: throw MojoExecutionException("No querie(s)/fragment(s) found")
 
-            val operationOutputGenerator =
+            val operationIdsGenerator =
                 if (compilerParams.operationIdGeneratorClass.isEmpty()) {
-                    OperationOutputGenerator.Default(OperationIdGenerator.Sha256)
+                    null
                 } else {
-                    val operationIdGenerator =
-                        Class
-                            .forName(
-                                compilerParams.operationIdGeneratorClass,
-                            ).getDeclaredConstructor()
-                            .newInstance() as OperationIdGenerator
-                    OperationOutputGenerator.Default(operationIdGenerator)
+                    Class
+                        .forName(compilerParams.operationIdGeneratorClass)
+                        .getDeclaredConstructor()
+                        .newInstance() as OperationIdsGenerator
                 }
 
             val layoutFactory =
@@ -230,7 +228,8 @@ class GraphQLClientMojo : AbstractMojo() {
             val irOptions =
                 buildIrOptions(
                     flattenModels = compilerParams.flattenModels,
-                    warnOnDeprecatedUsages = compilerParams.warnOnDeprecatedUsages,
+                    issueSeverity =
+                        if (compilerParams.warnOnDeprecatedUsages) null else mapOf("DeprecatedUsage" to IssueSeverity.Ignore),
                     failOnWarnings = compilerParams.failOnWarnings,
                     generateOptionalOperationVariables = compilerParams.generateOptionalOperationVariables,
                     alwaysGenerateTypesMatching = compilerParams.alwaysGenerateTypesMatching,
@@ -245,12 +244,13 @@ class GraphQLClientMojo : AbstractMojo() {
                     irOptions = irOptions,
                     codegenOptions = codegenOptions,
                     layoutFactory = layoutFactory,
-                    operationOutputGenerator = operationOutputGenerator,
+                    operationIdsGenerator = operationIdsGenerator,
                     irOperationsTransform = irOperationsTransform,
                     javaOutputTransform = javaOutputTransform,
                     kotlinOutputTransform = kotlinOutputTransform,
                     documentTransform = documentTransform,
-                    logger = compilerParams.logger,
+                    schemaDocumentTransform = null,
+                    logger = MavenLogger(log),
                     operationManifestFile = compilationUnit.operationOutputFile,
                 ).writeTo(compilationUnit.outputDirectory as File, true, null)
 
@@ -272,4 +272,16 @@ class GraphQLClientMojo : AbstractMojo() {
         val timeElapsed = (finish - start).toDouble() / 1000000000
         log.info("Total time: ${String.format("%.3f", timeElapsed)} s")
     }
+}
+
+private class MavenLogger(
+    private val log: Log,
+) : ApolloCompiler.Logger {
+    override fun debug(message: String) = log.debug(message)
+
+    override fun info(message: String) = log.info(message)
+
+    override fun warning(message: String) = log.warn(message)
+
+    override fun error(message: String) = log.error(message)
 }

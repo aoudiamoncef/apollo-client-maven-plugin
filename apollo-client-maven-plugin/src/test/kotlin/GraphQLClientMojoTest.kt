@@ -1,8 +1,11 @@
 package com.github.aoudiamoncef.apollo.plugin
 
+import com.apollographql.apollo.compiler.OperationIdsGenerator
 import com.apollographql.apollo.compiler.TargetLanguage
 import com.apollographql.apollo.compiler.Transform
 import com.apollographql.apollo.compiler.codegen.java.JavaOutput
+import com.apollographql.apollo.compiler.operationoutput.OperationDescriptor
+import com.apollographql.apollo.compiler.operationoutput.OperationId
 import com.github.aoudiamoncef.apollo.plugin.config.CompilationUnit
 import com.github.aoudiamoncef.apollo.plugin.config.CompilerParams
 import com.github.aoudiamoncef.apollo.plugin.config.ScalarMapping
@@ -45,6 +48,15 @@ class GraphQLClientMojoTest {
         val source = generate("javaOutputTransformClass" to DeprecateEveryFile::class.java.name)
 
         assertThat(source).contains("@Deprecated\npublic class GetEventQuery")
+    }
+
+    @Test
+    fun `applies a custom operation id generator`() {
+        writeSchema()
+
+        val source = generate("operationIdGeneratorClass" to NameAsId::class.java.name)
+
+        assertThat(source).contains("OPERATION_ID = \"id-of-GetEvent\"")
     }
 
     @Test
@@ -100,6 +112,11 @@ class GraphQLClientMojoTest {
                     .set(this, value)
             }
         }
+
+    class NameAsId : OperationIdsGenerator {
+        override fun generate(operationDescriptors: List<OperationDescriptor>): List<OperationId> =
+            operationDescriptors.map { OperationId("id-of-${it.name}", it.name) }
+    }
 
     class DeprecateEveryFile : Transform<JavaOutput> {
         override fun transform(input: JavaOutput): JavaOutput =
